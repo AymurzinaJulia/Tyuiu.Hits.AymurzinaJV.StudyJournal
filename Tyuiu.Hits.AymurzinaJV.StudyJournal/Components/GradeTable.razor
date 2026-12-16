@@ -1,0 +1,54 @@
+@if (Rows.Count == 0)
+{
+    <div class="empty-state">
+        <strong>По выбранным фильтрам оценок не найдено</strong>
+        <span>Измените фильтры или выставьте первую оценку выше.</span>
+    </div>
+}
+else
+{
+    @foreach (var group in Rows.GroupBy(row => row.Student.Group).OrderBy(group => group.Key))
+    {
+        <section class="student-grade-group">
+            <h3 class="student-group-title">Группа @group.Key</h3>
+            @foreach (var student in group.GroupBy(row => row.Student.Id).OrderBy(student => student.First().Student.FullName))
+            {
+                <div class="student-grade-table">
+                    <h4>@student.First().Student.FullName</h4>
+                    <div class="responsive-table">
+                        <table>
+                            <thead><tr><th>Курс</th><th>Тип работы</th><th>Оценка</th><th>Дата</th><th>Комментарий</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var row in student.OrderByDescending(row => row.Grade.Date))
+                                {
+                                    <tr>
+                                        <td>@row.Course.Title</td>
+                                        <td>@Display(row.Grade.GradeType)</td>
+                                        <td><span class="grade-value">@row.Grade.Value</span></td>
+                                        <td>@row.Grade.Date.ToString("dd.MM.yyyy")</td>
+                                        <td>@(string.IsNullOrWhiteSpace(row.Grade.Comment) ? "—" : row.Grade.Comment)</td>
+                                        <td><button class="delete-button" @onclick="() => OnDelete.InvokeAsync(row.Grade)">Удалить</button></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public IReadOnlyList<GradeRow> Rows { get; set; } = [];
+    [Parameter] public EventCallback<Grade> OnDelete { get; set; }
+
+    private static string Display(GradeType? type) => type switch
+    {
+        GradeType.Homework => "Домашняя работа",
+        GradeType.Test => "Контрольная работа",
+        GradeType.Exam => "Экзамен",
+        GradeType.Credit => "Зачёт",
+        _ => "Другое"
+    };
+}

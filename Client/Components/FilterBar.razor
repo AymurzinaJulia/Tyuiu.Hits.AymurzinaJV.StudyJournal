@@ -1,0 +1,10 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using System;
+
+namespace Client.Components {
+    public partial class FilterBar : ComponentBase {
+        [Parameter] public EventCallback<string> OnFilterStudentChanged { get; set; }
+        [Parameter] public EventCallback<string> OnFilterCourseChanged { get; set; }
+    }
+}

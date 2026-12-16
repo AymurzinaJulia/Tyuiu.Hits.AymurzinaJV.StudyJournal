@@ -1,0 +1,46 @@
+@if (Visible)
+{
+    <div class="toast-message @(IsError ? "toast-error" : "toast-success")" role="status" aria-live="polite">
+        <span class="toast-icon">@(IsError ? "Ошибка:" : "Готово:")</span>
+        @Message
+    </div>
+}
+
+@implements IDisposable
+
+@code {
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public bool IsError { get; set; }
+
+    private bool Visible = true;
+    private readonly CancellationTokenSource Cancellation = new();
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = HideAfterDelayAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task HideAfterDelayAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4), Cancellation.Token);
+            Visible = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        Cancellation.Cancel();
+        Cancellation.Dispose();
+    }
+}

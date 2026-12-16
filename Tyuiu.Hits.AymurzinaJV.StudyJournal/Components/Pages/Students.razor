@@ -1,0 +1,52 @@
+@page "/students"
+@rendermode InteractiveServer
+@inject IStudentService StudentsService
+
+<PageTitle>Студенты</PageTitle>
+<div class="page-header"><div><span class="eyebrow">СПРАВОЧНИК</span><h1>Студенты</h1><p>Добавление студентов и управление учебными группами.</p></div><button class="primary-button" @onclick="Add">+ Добавить студента</button></div>
+@if (Error is not null) { <Toast Message="@Error" IsError="true" /> }
+@if (Success is not null) { <Toast Message="@Success" /> }
+@if (Editing is not null) { <div class="form-card page-form"><h2>@(Editing.Id == 0 ? "Новый студент" : "Редактирование студента")</h2><StudentForm Model="Editing" Groups="Groups.Select(group => group.Name).ToList()" OnSubmit="SaveAsync" OnCancel="CloseForm" /></div> }
+<div class="table-card"><StudentList Students="Items" OnEdit="Edit" OnDelete="AskDelete" /></div>
+<ConfirmDialog Visible="DeleteId is not null" Text="Студент и связанные с ним оценки будут удалены." OnConfirmed="DeleteAsync" OnCancelled="CancelDelete" />
+
+<section class="table-card teacher-management">
+    <div class="table-heading"><div><h2>Учебные группы</h2><span>Создайте группу заранее или укажите её при добавлении студента.</span></div><button class="primary-button" @onclick="AddGroup">+ Добавить группу</button></div>
+    @if (EditingGroup is not null)
+    {
+        <div class="form-card page-form"><EditForm Model="EditingGroup" OnValidSubmit="SaveGroupAsync"><DataAnnotationsValidator /><div class="form-fields"><label>Название группы<InputText @bind-Value="EditingGroup.Name" /><ValidationMessage For="@(() => EditingGroup.Name)" /></label></div><div class="form-actions"><button type="button" class="secondary-button" @onclick="CancelGroupEdit">Отмена</button><button type="submit" class="primary-button">Сохранить</button></div></EditForm></div>
+    }
+    <div class="responsive-table"><table><thead><tr><th>Группа</th><th>Студентов</th><th></th></tr></thead><tbody>@foreach (var group in Groups) { <tr><td>@group.Name</td><td>@Items.Count(student => student.Group == group.Name)</td><td><button class="delete-button" @onclick="() => AskDeleteGroup(group)">Удалить</button></td></tr> }</tbody></table></div>
+</section>
+<ConfirmDialog Visible="GroupDeleteId is not null" Text="Удалить группу? Группу со студентами удалить нельзя." OnConfirmed="DeleteGroupAsync" OnCancelled="CancelGroupDelete" />
+
+@code {
+    private List<Student> Items = [];
+    private List<StudyGroup> Groups = [];
+    private Student? Editing;
+    private StudyGroup? EditingGroup;
+    private int? DeleteId;
+    private int? GroupDeleteId;
+    private string? Error;
+    private string? Success;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private async Task LoadAsync()
+    {
+        try { Error = null; Items = await StudentsService.GetAllAsync(); Groups = await StudentsService.GetGroupsAsync(); }
+        catch (Exception) { Error = "Не удалось загрузить студентов и группы."; }
+    }
+    private void Add() => Editing = new();
+    private void Edit(Student student) => Editing = new() { Id = student.Id, FullName = student.FullName, Group = student.Group, Email = student.Email };
+    private void CloseForm() => Editing = null;
+    private async Task SaveAsync(Student student) { try { await StudentsService.SaveAsync(student); Editing = null; Success = "Студент сохранён."; await LoadAsync(); } catch (Exception exception) { Error = exception.Message; } }
+    private void AskDelete(Student student) => DeleteId = student.Id;
+    private void CancelDelete() => DeleteId = null;
+    private async Task DeleteAsync() { try { if (DeleteId is null) return; await StudentsService.DeleteAsync(DeleteId.Value); DeleteId = null; Success = "Студент удалён."; await LoadAsync(); } catch (Exception exception) { DeleteId = null; Error = exception.Message; } }
+    private void AddGroup() => EditingGroup = new();
+    private void CancelGroupEdit() => EditingGroup = null;
+    private async Task SaveGroupAsync() { try { await StudentsService.SaveGroupAsync(EditingGroup!); EditingGroup = null; Success = "Группа сохранена."; await LoadAsync(); } catch (Exception exception) { Error = exception.Message; } }
+    private void AskDeleteGroup(StudyGroup group) => GroupDeleteId = group.Id;
+    private void CancelGroupDelete() => GroupDeleteId = null;
+    private async Task DeleteGroupAsync() { try { if (GroupDeleteId is null) return; await StudentsService.DeleteGroupAsync(GroupDeleteId.Value); GroupDeleteId = null; Success = "Группа удалена."; await LoadAsync(); } catch (Exception exception) { GroupDeleteId = null; Error = exception.Message; } }
+}

@@ -1,0 +1,13 @@
+@if (Visible)
+{
+    <div class="dialog-backdrop"><div class="confirm-dialog"><h3>Подтвердите удаление</h3><p>@Text</p><div class="dialog-actions"><button class="secondary-button" @onclick="Cancel">Отмена</button><button class="danger-button" @onclick="Confirm">Удалить</button></div></div></div>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public string Text { get; set; } = "Вы действительно хотите удалить запись?";
+    [Parameter] public EventCallback OnConfirmed { get; set; }
+    [Parameter] public EventCallback OnCancelled { get; set; }
+    private Task Confirm() => OnConfirmed.InvokeAsync();
+    private Task Cancel() => OnCancelled.InvokeAsync();
+}

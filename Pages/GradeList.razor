@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using System.Collections.Generic;
+
+namespace Client.Pages {
+    public partial class GradeList : ComponentBase {
+        [Inject] public IGradeService GradeService { get; set; }
+        [Parameter] public string FilterStudent { get; set; } = "";
+        [Parameter] public string FilterCourse { get; set; } = "";
+
+        private List<Grade> _grades = new();
+        private List<Student> _students = new();
+        private List<Course> _courses = new();
+
+        protected override async Task OnInitializedAsync() {
+            _grades = await GradeService.GetGradesAsync();
+            _students = _grades.Select(g => new Student { Id = g.StudentId, Name = "" }).Distinct().ToList();
+            _courses = _grades.Select(g => new Course { Id = g.CourseId, Name = "" }).Distinct().ToList();
+        }
+
+        private async Task FilterGrades() {
+            var filtered = _grades;
+            if (!string.IsNullOrEmpty(FilterStudent)) {
+                filtered = filtered.Where(g => g.StudentId == int.Parse(FilterStudent)).ToList();
+            }
+            if (!string.IsNullOrEmpty(FilterCourse)) {
+                filtered = filtered.Where(g => g.CourseId == int.Parse(FilterCourse)).ToList();
+            }
+        }
+    }
+}

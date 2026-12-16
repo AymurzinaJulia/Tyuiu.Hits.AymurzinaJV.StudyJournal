@@ -1,0 +1,13 @@
+@if (Students.Count == 0)
+{
+    <div class="empty-state"><strong>Студентов пока нет</strong><span>Добавьте первого студента, чтобы начать работу.</span></div>
+}
+else
+{
+    <div class="responsive-table"><table><thead><tr><th>ФИО</th><th>Группа</th><th>Email</th><th></th></tr></thead><tbody>@foreach (var student in Students) { <tr><td><strong>@student.FullName</strong></td><td><span class="group-badge">@student.Group</span></td><td>@student.Email</td><td class="row-actions"><button class="text-button" @onclick="() => OnEdit.InvokeAsync(student)">Изменить</button><button class="delete-button" @onclick="() => OnDelete.InvokeAsync(student)">Удалить</button></td></tr> }</tbody></table></div>
+}
+@code {
+    [Parameter] public IReadOnlyList<Student> Students { get; set; } = [];
+    [Parameter] public EventCallback<Student> OnEdit { get; set; }
+    [Parameter] public EventCallback<Student> OnDelete { get; set; }
+}

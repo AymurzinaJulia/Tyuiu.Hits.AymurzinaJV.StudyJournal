@@ -1,0 +1,73 @@
+﻿@page "/courses"
+@rendermode InteractiveServer
+@inject ICourseService CoursesService
+
+<PageTitle>Курсы</PageTitle>
+<div class="page-header"><div><span class="eyebrow">СПРАВОЧНИК</span><h1>Курсы</h1><p>Курсы и преподаватели.</p></div><button class="primary-button" @onclick="Add">+ Добавить курс</button></div>
+@if (Error is not null) { <Toast Message="@Error" IsError="true" /> }
+@if (Success is not null) { <Toast Message="@Success" /> }
+@if (Editing is not null) { <div class="form-card page-form"><h2>@(Editing.Id == 0 ? "Новый курс" : "Редактирование курса")</h2><CourseForm Model="Editing" Teachers="Teachers" OnSubmit="SaveAsync" OnCancel="CloseForm" /></div> }
+<div class="table-card"><CourseList Courses="Items" OnEdit="Edit" OnDelete="AskDelete" /></div>
+<ConfirmDialog Visible="DeleteId is not null" Text="Курс и связанные с ним оценки будут удалены." OnConfirmed="DeleteAsync" OnCancelled="CancelDelete" />
+
+<section class="table-card teacher-management">
+    <div class="table-heading"><div><h2>Преподаватели</h2><span>Добавление и редактирование преподавателей</span></div><button class="primary-button" @onclick="AddTeacher">+ Добавить преподавателя</button></div>
+    @if (EditingTeacher is not null)
+    {
+        <div class="form-card page-form"><EditForm Model="EditingTeacher" OnValidSubmit="SaveTeacherAsync"><DataAnnotationsValidator /><div class="form-fields"><label>ФИО<InputText @bind-Value="EditingTeacher.FullName" /><ValidationMessage For="@(() => EditingTeacher.FullName)" /></label><label>Email<InputText @bind-Value="EditingTeacher.Email" /><ValidationMessage For="@(() => EditingTeacher.Email)" /></label></div><div class="form-actions"><button type="button" class="secondary-button" @onclick="CancelTeacherEdit">Отмена</button><button type="submit" class="primary-button">Сохранить</button></div></EditForm></div>
+    }
+    <div class="responsive-table"><table><thead><tr><th>ФИО</th><th>Email</th><th></th></tr></thead><tbody>@foreach (var teacher in Teachers) { <tr><td>@teacher.FullName</td><td>@teacher.Email</td><td class="row-actions"><button class="text-button" @onclick="() => EditTeacher(teacher)">Изменить</button><button class="delete-button" @onclick="() => AskDeleteTeacher(teacher)">Удалить</button></td></tr> }</tbody></table></div>
+</section>
+<ConfirmDialog Visible="TeacherDeleteId is not null" Text="Удалить преподавателя?" OnConfirmed="DeleteTeacherAsync" OnCancelled="CancelTeacherDelete" />
+
+@code {
+    private List<Course> Items = [];
+    private List<Teacher> Teachers = [];
+    private Course? Editing;
+    private int? DeleteId;
+    private string? Error;
+    private string? Success;
+    private Teacher? EditingTeacher;
+    private int? TeacherDeleteId;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private async Task LoadAsync()
+    {
+        try { Error = null; Items = await CoursesService.GetAllAsync(); Teachers = await CoursesService.GetTeachersAsync(); }
+        catch (Exception) { Error = "Не удалось загрузить курсы."; }
+    }
+    private void Add() => Editing = new() { TeacherId = Teachers.FirstOrDefault()?.Id ?? 0 };
+    private void AddTeacher() => EditingTeacher = new();
+    private void EditTeacher(Teacher teacher) => EditingTeacher = new() { Id = teacher.Id, FullName = teacher.FullName, Email = teacher.Email, Initials = teacher.Initials, Department = teacher.Department };
+    private void CancelTeacherEdit() => EditingTeacher = null;
+    private void Edit(Course course) => Editing = new() { Id = course.Id, Title = course.Title, TeacherId = course.TeacherId };
+    private void CloseForm() => Editing = null;
+    private async Task SaveAsync(Course course)
+    {
+        try { await CoursesService.SaveAsync(course); Editing = null; Success = "Курс сохранён."; await LoadAsync(); }
+        catch (InvalidOperationException exception) { Error = exception.Message; }
+        catch (Exception) { Error = "Не удалось сохранить курс."; }
+    }
+    private void AskDelete(Course course) => DeleteId = course.Id;
+    private void CancelDelete() => DeleteId = null;
+    private void AskDeleteTeacher(Teacher teacher) => TeacherDeleteId = teacher.Id;
+    private void CancelTeacherDelete() => TeacherDeleteId = null;
+    private async Task SaveTeacherAsync()
+    {
+        try { await CoursesService.SaveTeacherAsync(EditingTeacher!); EditingTeacher = null; Success = "Преподаватель сохранён."; await LoadAsync(); }
+        catch (Exception) { Error = "Не удалось сохранить преподавателя."; }
+    }
+    private async Task DeleteTeacherAsync()
+    {
+        try { if (TeacherDeleteId is null) return; await CoursesService.DeleteTeacherAsync(TeacherDeleteId.Value); TeacherDeleteId = null; Success = "Преподаватель удалён."; await LoadAsync(); }
+        catch (InvalidOperationException exception) { TeacherDeleteId = null; Error = exception.Message; }
+        catch (Exception) { TeacherDeleteId = null; Error = "Не удалось удалить преподавателя."; }
+    }
+    private async Task DeleteAsync()
+    {
+        try { if (DeleteId is null) return; await CoursesService.DeleteAsync(DeleteId.Value); DeleteId = null; Success = "Курс удалён."; await LoadAsync(); }
+        catch (InvalidOperationException exception) { DeleteId = null; Error = exception.Message; }
+        catch (Exception) { DeleteId = null; Error = "Не удалось удалить курс."; }
+    }
+}
+

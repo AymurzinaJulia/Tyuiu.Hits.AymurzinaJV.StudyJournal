@@ -1,0 +1,9 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using System;
+
+namespace Client.Components {
+    public partial class GradeCard : ComponentBase {
+        [Parameter] public Grade Grade { get; set; }
+    }
+}

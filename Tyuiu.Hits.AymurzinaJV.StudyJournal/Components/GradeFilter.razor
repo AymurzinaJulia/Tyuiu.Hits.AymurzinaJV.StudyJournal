@@ -1,0 +1,17 @@
+<div class="filters">
+    <input placeholder="Поиск по студенту, группе или курсу" @bind="Model.Search" @bind:event="oninput" @onkeyup="Changed" />
+    <select @bind="Model.Group" @bind:after="Changed"><option value="">Все группы</option>@foreach (var group in Groups) { <option value="@group">@group</option> }</select>
+    <select @bind="Model.StudentId" @bind:after="Changed"><option value="">Все студенты</option>@foreach (var student in Students) { <option value="@student.Id">@student.FullName</option> }</select>
+    <select @bind="Model.CourseId" @bind:after="Changed"><option value="">Все курсы</option>@foreach (var course in Courses) { <option value="@course.Id">@course.Title</option> }</select>
+    <select @bind="Model.GradeType" @bind:after="Changed"><option value="">Все типы работ</option>@foreach (var type in Enum.GetValues<GradeType>()) { <option value="@type">@Display(type)</option> }</select>
+</div>
+
+@code {
+    [Parameter] public Tyuiu.Hits.AymurzinaJV.StudyJournal.Models.GradeFilter Model { get; set; } = new();
+    [Parameter] public IReadOnlyList<string> Groups { get; set; } = [];
+    [Parameter] public IReadOnlyList<Student> Students { get; set; } = [];
+    [Parameter] public IReadOnlyList<Course> Courses { get; set; } = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
+    private Task Changed() => OnChanged.InvokeAsync();
+    private static string Display(GradeType type) => type switch { GradeType.Homework => "Домашняя работа", GradeType.Test => "Контрольная работа", GradeType.Exam => "Экзамен", GradeType.Credit => "Зачёт", _ => "Другое" };
+}

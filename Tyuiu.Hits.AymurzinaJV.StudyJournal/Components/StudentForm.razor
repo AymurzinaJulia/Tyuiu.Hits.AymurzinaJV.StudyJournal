@@ -1,0 +1,13 @@
+<EditForm Model="Model" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+    <div class="form-fields"><label>ФИО<InputText @bind-Value="Model.FullName" /><ValidationMessage For="@(() => Model.FullName)" /></label><label>Группа<InputText @bind-Value="Model.Group" list="student-groups" /><datalist id="student-groups">@foreach (var group in Groups) { <option value="@group" /> }</datalist><small>Выберите существующую группу или введите новую.</small><ValidationMessage For="@(() => Model.Group)" /></label><label>Email<InputText @bind-Value="Model.Email" /><ValidationMessage For="@(() => Model.Email)" /></label></div>
+    <div class="form-actions"><button type="button" class="secondary-button" @onclick="Cancel">Отмена</button><button type="submit" class="primary-button">@(Model.Id == 0 ? "Добавить" : "Сохранить")</button></div>
+</EditForm>
+@code {
+    [Parameter] public Student Model { get; set; } = new();
+    [Parameter] public EventCallback<Student> OnSubmit { get; set; }
+    [Parameter] public IReadOnlyList<string> Groups { get; set; } = [];
+    [Parameter] public EventCallback OnCancel { get; set; }
+    private Task Submit() => OnSubmit.InvokeAsync(Model);
+    private Task Cancel() => OnCancel.InvokeAsync();
+}

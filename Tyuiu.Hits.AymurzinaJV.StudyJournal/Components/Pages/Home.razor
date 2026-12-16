@@ -1,0 +1,111 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject IGradeService Grades
+
+<PageTitle>Журнал оценок</PageTitle>
+
+<div class="page-header">
+    <div><span class="eyebrow">УЧЕБНЫЙ ЖУРНАЛ</span><h1>Журнал оценок</h1><p>Выставляйте оценки всей группе одной учебной работой.</p></div>
+</div>
+@if (Error is not null) { <Toast Message="@Error" IsError="true" /> }
+@if (Success is not null) { <Toast Message="@Success" /> }
+@if (Students.Count == 0)
+{
+    <div class="empty-state"><strong>Студентов пока нет</strong><span>Добавьте студентов на листе «Студенты».</span></div>
+}
+else
+{
+    <div class="group-tabs" role="tablist">
+        @foreach (var group in Groups)
+        {
+            <button class="group-tab @(group == ActiveGroup ? "active" : string.Empty)" @onclick="() => SelectGroup(group)">@group</button>
+        }
+    </div>
+    <section class="work-panel">
+        <h2>Параметры работы</h2>
+        <EditForm Model="Work" OnValidSubmit="SaveGroupAsync">
+            <DataAnnotationsValidator />
+            <div class="work-fields">
+                <label>Курс<select @bind="Work.CourseId"><option value="0">Выберите курс</option>@foreach (var course in Courses) { <option value="@course.Id">@course.Title</option> }</select><ValidationMessage For="@(() => Work.CourseId)" /></label>
+                <label>Тип работы<select @bind="Work.GradeType"><option value="">Выберите тип работы</option>@foreach (var type in Enum.GetValues<GradeType>()) { <option value="@type">@Display(type)</option> }</select><ValidationMessage For="@(() => Work.GradeType)" /></label>
+                <label>Дата<InputDate @bind-Value="Work.Date" /><ValidationMessage For="@(() => Work.Date)" /></label>
+                <label>Общий комментарий<InputText @bind-Value="Work.Comment" /></label>
+            </div>
+            @if (Work.CourseId == 0 || Work.GradeType is null || Work.Date > DateOnly.FromDateTime(DateTime.Today)) { <div class="form-hint">Выберите курс, тип работы и дату.</div> }
+            else if (!Values.Values.Any(value => value.HasValue)) { <div class="form-hint">Отметьте хотя бы одного студента.</div> }
+            <GradeInputTable Students="ActiveStudents" Values="Values" Comments="Comments" />
+            <div class="form-actions"><button type="submit" class="primary-button" disabled="@(!CanSave)">Сохранить оценки</button></div>
+        </EditForm>
+    </section>
+}
+<section class="table-card existing-grades">
+    <div class="table-heading"><div><h2>Выставленные оценки</h2><span>@Rows.Count записей</span></div></div>
+    <div class="filter-panel"><div class="filter-title"><strong>Фильтры</strong><button class="clear-button" @onclick="ResetAsync">Сбросить фильтры</button></div><GradeFilter Model="Filter" Groups="Groups.ToList()" Students="Students" Courses="Courses" OnChanged="LoadAsync" /></div>
+    <GradeTable Rows="Rows" OnDelete="AskDelete" />
+</section>
+<ConfirmDialog Visible="DeleteId is not null" Text="Удалить оценку? Это действие нельзя отменить." OnConfirmed="DeleteAsync" OnCancelled="CancelDelete" />
+
+@code {
+    private List<Student> Students = [];
+    private List<Course> Courses = [];
+    private List<GradeRow> Rows = [];
+    private Tyuiu.Hits.AymurzinaJV.StudyJournal.Models.GradeFilter Filter = new();
+    private GradeWorkParameters Work = new();
+    private Dictionary<int, int?> Values = [];
+    private Dictionary<int, string> Comments = [];
+    private int? DeleteId;
+    private string? ActiveGroup;
+    private string? Error;
+    private string? Success;
+    private IEnumerable<string> Groups => Students.Select(student => student.Group).Distinct().OrderBy(group => group);
+    private IReadOnlyList<Student> ActiveStudents => Students.Where(student => student.Group == ActiveGroup).OrderBy(student => student.FullName).ToList();
+    private bool CanSave => Work.CourseId > 0 && Work.GradeType is not null && Work.Date <= DateOnly.FromDateTime(DateTime.Today) && Values.Values.Any(value => value.HasValue);
+
+    protected override async Task OnInitializedAsync() { await LoadAsync(); ActiveGroup = Groups.FirstOrDefault(); InitializeInputs(); }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            Error = null;
+            Students = await Grades.GetStudentsAsync();
+            Courses = await Grades.GetCoursesAsync();
+            Rows = await Grades.GetAllAsync(Filter);
+            if (ActiveGroup is null || !Groups.Contains(ActiveGroup)) ActiveGroup = Groups.FirstOrDefault();
+            InitializeInputs();
+        }
+        catch (Exception) { Error = "Не удалось загрузить журнал оценок."; }
+    }
+
+    private void SelectGroup(string group) { ActiveGroup = group; InitializeInputs(); }
+    private void InitializeInputs() { Values = ActiveStudents.ToDictionary(student => student.Id, _ => (int?)null); Comments = ActiveStudents.ToDictionary(student => student.Id, _ => string.Empty); }
+
+    private async Task SaveGroupAsync()
+    {
+        Error = null;
+        Success = null;
+        if (!CanSave) { Error = Values.Values.Any(value => value.HasValue) ? "Выберите курс, тип работы и дату." : "Отметьте хотя бы одного студента."; return; }
+        try
+        {
+            var grades = ActiveStudents.Where(student => Values[student.Id].HasValue).Select(student => new Grade { StudentId = student.Id, CourseId = Work.CourseId, GradeType = Work.GradeType, Date = Work.Date, Value = Values[student.Id]!.Value, Comment = string.IsNullOrWhiteSpace(Comments[student.Id]) ? Work.Comment : Comments[student.Id] }).ToList();
+            await Grades.SaveBatchAsync(grades);
+            Success = $"Оценки сохранены ({grades.Count} шт.).";
+            InitializeInputs();
+            await LoadAsync();
+        }
+        catch (InvalidOperationException exception) { Error = exception.Message; }
+        catch (Exception) { Error = "Не удалось сохранить оценки."; }
+    }
+
+    private async Task ResetAsync() { Filter = new(); await LoadAsync(); }
+    private void AskDelete(Grade grade) => DeleteId = grade.Id;
+    private void CancelDelete() => DeleteId = null;
+    private async Task DeleteAsync()
+    {
+        try { if (DeleteId is null) return; Error = null; Success = null; await Grades.DeleteAsync(DeleteId.Value); DeleteId = null; Success = "Оценка удалена."; await LoadAsync(); }
+        catch (Exception) { DeleteId = null; Error = "Не удалось удалить оценку."; }
+    }
+
+    private static string Display(GradeType type) => type switch { GradeType.Homework => "Домашняя работа", GradeType.Test => "Контрольная работа", GradeType.Exam => "Экзамен", GradeType.Credit => "Зачёт", _ => "Другое" };
+}
+

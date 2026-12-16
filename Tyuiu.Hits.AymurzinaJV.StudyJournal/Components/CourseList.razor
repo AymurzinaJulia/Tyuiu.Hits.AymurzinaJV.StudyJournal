@@ -1,0 +1,40 @@
+@if (Courses.Count == 0)
+{
+    <div class="empty-state">
+        <strong>Курсов пока нет</strong>
+        <span>Добавьте первый курс.</span>
+    </div>
+}
+else
+{
+    <div class="responsive-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Название курса</th>
+                    <th>Преподаватель</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var course in Courses)
+                {
+                    <tr>
+                        <td><strong>@course.Title</strong></td>
+                        <td>@course.Teacher?.FullName</td>
+                        <td class="row-actions">
+                            <button class="text-button" @onclick="() => OnEdit.InvokeAsync(course)">Изменить</button>
+                            <button class="delete-button" @onclick="() => OnDelete.InvokeAsync(course)">Удалить</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<Course> Courses { get; set; } = [];
+    [Parameter] public EventCallback<Course> OnEdit { get; set; }
+    [Parameter] public EventCallback<Course> OnDelete { get; set; }
+}

@@ -1,0 +1,36 @@
+﻿<EditForm Model="Model" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+    <div class="form-fields">
+        <label>
+            Название курса
+            <InputText @bind-Value="Model.Title" />
+            <ValidationMessage For="@(() => Model.Title)" />
+        </label>
+        <label>
+            Преподаватель
+            <select @bind="Model.TeacherId">
+                <option value="0">Выберите преподавателя</option>
+                @foreach (var teacher in Teachers)
+                {
+                    <option value="@teacher.Id">@teacher.FullName</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => Model.TeacherId)" />
+        </label>
+    </div>
+    <div class="form-actions">
+        <button type="button" class="secondary-button" @onclick="Cancel">Отмена</button>
+        <button type="submit" class="primary-button">@(Model.Id == 0 ? "Добавить" : "Сохранить")</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public Course Model { get; set; } = new();
+    [Parameter] public IReadOnlyList<Teacher> Teachers { get; set; } = [];
+    [Parameter] public EventCallback<Course> OnSubmit { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private Task Submit() => OnSubmit.InvokeAsync(Model);
+    private Task Cancel() => OnCancel.InvokeAsync();
+}
+

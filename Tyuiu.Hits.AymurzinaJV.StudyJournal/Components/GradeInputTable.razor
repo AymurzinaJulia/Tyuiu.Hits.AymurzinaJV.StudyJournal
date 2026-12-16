@@ -1,0 +1,28 @@
+@if (Students.Count == 0)
+{
+    <div class="empty-state"><strong>Студентов пока нет</strong><span>Добавьте студентов на листе «Студенты».</span></div>
+}
+else
+{
+    <div class="responsive-table">
+        <table>
+            <thead><tr><th>Студент</th><th>Оценка (0–100)</th><th>Индивидуальный комментарий</th></tr></thead>
+            <tbody>
+                @foreach (var student in Students)
+                {
+                    <tr>
+                        <td><strong>@student.FullName</strong><small>@student.Group</small></td>
+                        <td><input type="number" min="0" max="100" step="1" placeholder="—" @bind="Values[student.Id]" @bind:event="oninput" /></td>
+                        <td><input @bind="Comments[student.Id]" placeholder="Необязательно" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<Student> Students { get; set; } = [];
+    [Parameter] public Dictionary<int, int?> Values { get; set; } = [];
+    [Parameter] public Dictionary<int, string> Comments { get; set; } = [];
+}
