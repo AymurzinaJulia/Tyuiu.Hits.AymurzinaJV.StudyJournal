@@ -14,6 +14,7 @@ public sealed class JournalDbContext(DbContextOptions<JournalDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<StudyGroup>().ToTable("StudyGroups");
+        modelBuilder.Entity<Course>().Property<int>("Credits").HasDefaultValue(0).ValueGeneratedNever();
         modelBuilder.Entity<Course>().HasOne(course => course.Teacher).WithMany().HasForeignKey(course => course.TeacherId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Grade>().HasIndex(grade => new { grade.StudentId, grade.CourseId, grade.Date });
         modelBuilder.Entity<Grade>().HasIndex(grade => grade.GradeType);

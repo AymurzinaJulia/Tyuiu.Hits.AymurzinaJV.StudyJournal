@@ -1,5 +1,6 @@
-﻿<EditForm Model="Model" OnValidSubmit="Submit">
+﻿<EditForm Model="Model" OnSubmit="Submit">
     <DataAnnotationsValidator />
+    <ValidationSummary />
     <div class="form-fields">
         <label>
             Название курса
@@ -20,7 +21,7 @@
     </div>
     <div class="form-actions">
         <button type="button" class="secondary-button" @onclick="Cancel">Отмена</button>
-        <button type="submit" class="primary-button">@(Model.Id == 0 ? "Добавить" : "Сохранить")</button>
+        <button type="button" class="primary-button" @onclick="SubmitButton">@(Model.Id == 0 ? "Добавить" : "Сохранить")</button>
     </div>
 </EditForm>
 
@@ -30,7 +31,15 @@
     [Parameter] public EventCallback<Course> OnSubmit { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
-    private Task Submit() => OnSubmit.InvokeAsync(Model);
+    private async Task Submit(EditContext editContext)
+    {
+        if (editContext.Validate())
+        {
+            await OnSubmit.InvokeAsync(Model);
+        }
+    }
+
+    private Task SubmitButton() => OnSubmit.InvokeAsync(Model);
     private Task Cancel() => OnCancel.InvokeAsync();
 }
 

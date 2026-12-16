@@ -46,7 +46,7 @@
     {
         try { await CoursesService.SaveAsync(course); Editing = null; Success = "Курс сохранён."; await LoadAsync(); }
         catch (InvalidOperationException exception) { Error = exception.Message; }
-        catch (Exception) { Error = "Не удалось сохранить курс."; }
+        catch (Exception exception) { Error = $"Не удалось сохранить курс: {exception.Message}"; }
     }
     private void AskDelete(Course course) => DeleteId = course.Id;
     private void CancelDelete() => DeleteId = null;
